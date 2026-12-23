@@ -705,7 +705,7 @@ def main():
     hm = now.hour * 100 + now.minute
     is_close_sweep = (1520 <= hm <= 1600)
 
-    if not args.force and (now.weekday() >= 5 or hm < 905 or hm > 1600 or (1400 < hm < 1520)):
+    if not args.force and (now.weekday() >= 5 or hm < 905 or hm > 1600 ):
         print("장 시간 외 또는 14:00~15:20 휴지 구간 — 스캔 생략 (%s)" % now.strftime("%Y-%m-%d %H:%M"))
         return 0
 
