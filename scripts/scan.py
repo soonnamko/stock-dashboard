@@ -384,7 +384,7 @@ def optimize_png(src, dst):
             return False
 
 
-def generate_charts(items, today_str, max_charts=12):
+def generate_charts(items, today_str, max_charts=50):
     """새로 포착된 종목 위주로 차트 PNG 생성 (최근 것만 남기고 오래된 파일은 정리)."""
     render = os.path.join(SCRIPT_DIR, "render_chart.py")
     if not os.path.exists(render):
