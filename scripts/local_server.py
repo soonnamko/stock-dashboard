@@ -5,6 +5,13 @@
 - docs/ 폴더를 http://localhost:8000 에서 그대로 서빙하고 브라우저를 자동으로 엽니다.
 - 백그라운드 스레드가 scripts/scan.py 를 평일 장중(09:00~15:35 KST) 5분 간격으로 실행해
   docs/data.json 과 docs/charts/ 를 갱신합니다. (피클 크레딧 0)
+- 모의(가상) 자동매매 API를 함께 제공합니다 (실제 증권사 주문 없음):
+    GET  /api/paper/state          가상 매매 상태
+    POST /api/paper/config         설정 저장/켜기·끄기
+    POST /api/paper/run            지금 1회 실행
+    POST /api/paper/sell           수동 가상 매도 {"code":"005930"}
+    POST /api/paper/reset          기록 초기화 (설정 유지)
+  상태는 docs/paper_trade.json 에 저장되며, 켜 두면 scan.py 가 스캔 직후 자동 실행합니다.
 - 텔레그램 알림을 받고 싶으면 이 폴더의 `.env` 파일이나 환경변수에
   TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID 를 넣어 두면 scan.py 가 자동으로 발송합니다.
   (토큰을 코드에 적지 마세요 — .env 는 .gitignore 로 GitHub 에 올라가지 않게 해 두었습니다.)
@@ -17,6 +24,7 @@
 """
 import argparse
 import functools
+import json
 import os
 import sys
 import threading
@@ -30,6 +38,12 @@ ROOT = os.path.dirname(SCRIPT_DIR)
 DOCS = os.path.join(ROOT, "docs")
 SCAN = os.path.join(SCRIPT_DIR, "scan.py")
 ENV_FILE = os.path.join(ROOT, ".env")
+PAPER_FILE = os.path.join(DOCS, "paper_trade.json")
+PAPER_LOCK = threading.Lock()
+
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+import paper_trade  # noqa: E402  (모의 자동매매 계산 모듈 — 실제 주문 없음)
 
 try:
     from zoneinfo import ZoneInfo
@@ -100,10 +114,94 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass  # 콘솔을 지저분하게 하지 않기 위해 접속 로그는 생략
 
     def end_headers(self):
-        # data.json 이 브라우저에 오래 캐시되지 않도록
-        if self.path.split("?")[0].endswith("data.json"):
+        # data.json · paper_trade.json · API 는 브라우저에 오래 캐시되지 않도록
+        p = self.path.split("?")[0]
+        if p.endswith("data.json") or p.endswith("paper_trade.json") or p.startswith("/api/"):
             self.send_header("Cache-Control", "no-store, max-age=0")
         super().end_headers()
+
+    # ------------------------------------------------ 모의 자동매매 API
+    def _send_json(self, code, obj):
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except Exception:
+            pass
+
+    def _read_json_body(self):
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except Exception:
+            n = 0
+        if n <= 0:
+            return {}
+        raw = self.rfile.read(n)
+        if not raw:
+            return {}
+        try:
+            obj = json.loads(raw.decode("utf-8"))
+        except Exception:
+            raise ValueError("JSON 형식이 올바르지 않습니다.")
+        if not isinstance(obj, dict):
+            raise ValueError("JSON 본문은 {} 형식이어야 합니다.")
+        return obj
+
+    def _handle_paper_api(self, method):
+        path = self.path.split("?")[0].rstrip("/")
+        now = now_kst()
+        with PAPER_LOCK:
+            state = paper_trade.load_state(PAPER_FILE)
+            if method == "GET" and path == "/api/paper/state":
+                pass
+            elif method == "POST" and path == "/api/paper/config":
+                body = self._read_json_body()
+                paper_trade.apply_config(state, body, now)
+                paper_trade.save_state(state, PAPER_FILE)
+            elif method == "POST" and path == "/api/paper/run":
+                data = paper_trade.load_market_data()
+                if data is None:
+                    return self._send_json(500, {"error": "docs/data.json 을 읽지 못했습니다."})
+                self._read_json_body()
+                paper_trade.run_once(state, data, now)
+                paper_trade.save_state(state, PAPER_FILE)
+            elif method == "POST" and path == "/api/paper/sell":
+                body = self._read_json_body()
+                code = str(body.get("code") or "")
+                data = paper_trade.load_market_data() or {}
+                if not code or not paper_trade.manual_sell(state, data, code, now):
+                    return self._send_json(404, {"error": "보유 중인 종목이 아닙니다."})
+                paper_trade.save_state(state, PAPER_FILE)
+            elif method == "POST" and path == "/api/paper/reset":
+                self._read_json_body()
+                state = paper_trade.reset_state(state, now)
+                paper_trade.save_state(state, PAPER_FILE)
+            else:
+                return self._send_json(404, {"error": "알 수 없는 API 입니다."})
+        out = dict(state)
+        out["server_time"] = now.isoformat(timespec="seconds")
+        return self._send_json(200, out)
+
+    def do_GET(self):
+        if self.path.split("?")[0].startswith("/api/paper/"):
+            try:
+                return self._handle_paper_api("GET")
+            except Exception as e:
+                return self._send_json(500, {"error": str(e)})
+        return super().do_GET()
+
+    def do_POST(self):
+        if self.path.split("?")[0].startswith("/api/paper/"):
+            try:
+                return self._handle_paper_api("POST")
+            except ValueError as e:
+                return self._send_json(400, {"error": str(e)})
+            except Exception as e:
+                return self._send_json(500, {"error": str(e)})
+        return self._send_json(404, {"error": "not found"})
 
 
 def data_age_sec():
@@ -186,6 +284,7 @@ def main():
     print("  종료: 이 창에서 Ctrl+C  (또는 창 닫기)")
     print("  자동 스캔: %s" % ("꺼짐" if args.no_scan else "평일 09:00~15:35 KST, %d초 간격" % args.interval))
     print("  텔레그램: %s" % ("설정됨 (.env/환경변수)" if (os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID")) else "미설정 (선택)"))
+    print("  모의 자동매매: docs/paper_trade.json 저장 · 실제 주문 없음")
     print("=" * 62)
 
     stop_event = threading.Event()

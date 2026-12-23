@@ -110,6 +110,32 @@
 
 ---
 
+## 🤖 자동매매(모의) 탭 — 가상 매매, 실제 주문 없음
+
+대시보드 오른쪽 끝 **🤖 자동매매 (모의)** 탭에서 검색식 신호를 이용한 **가상(모의) 자동매매**를 켜고 끌 수 있습니다.
+**증권사 계좌와 전혀 연결되지 않으며 실제 주문을 넣지 않습니다.**
+
+- **요약 카드 6개**: 총 평가금액 · 총 수익금액(+수익률) · 현금 · 보유 평가금액 · 실현손익 합계(매도 N건) · 보유 평가손익 합계(보유 N종목)
+- **설정**: 매수 검색식(13대 전체 또는 개별 검색식) · 종목당 매수금액(기본 100만원) · 최대 보유 종목(기본 10) · 익절 %(기본 5%) · 손절 %(기본 3%) · 초기 자금(기본 1,000만원)
+- **버튼**: 자동매매 켜기/끄기 · 설정만 저장 · 지금 1회 실행 · 기록 초기화
+- **보유 종목**: 매수가·수량·매수금액·매수시각, 현재가, 평가손익(원/%)과 **매도**(수동 가상 매도) 버튼
+- **매도 체결 기록**: 최근 매도 내역과 사유(`익절` / `손절` / `수동`), 실현손익
+- **가상 매매 규칙**
+  - 같은 종목은 하루에 한 번만 가상 매수 (이미 보유 중이면 중복 매수 안 함)
+  - 현금이 부족하거나 최대 보유 종목에 닿으면 매수 생략, 수수료·세금·슬리피지는 미반영
+  - 평가손익률이 익절 % 이상이면 `익절`, -손절 % 이하이면 `손절`로 가상 매도
+  - 평일 08:00~20:00 KST 자동 실행 (자동매매 켜짐 상태일 때)
+- **저장 위치**
+  - 💻 집 노트북(로컬 서버): `docs/paper_trade.json` 파일에 저장 → **재시작해도 기록 유지**
+    - API: `GET /api/paper/state`, `POST /api/paper/config`, `POST /api/paper/run`, `POST /api/paper/sell`, `POST /api/paper/reset`
+    - 5분 스캔 직후 `scripts/scan.py` 가 자동 실행합니다.
+  - 🌐 GitHub Pages(정적 웹): 브라우저 `localStorage`에 저장 → 서버 없이도 **지금 1회 실행 · 수동 매도 · 초기화**가 바로 동작합니다.
+    - 페이지를 열어 둔 동안 `data.json` 이 갱신될 때마다(3분) 같은 규칙으로 자동 평가합니다.
+    - `docs/paper_trade.json` 을 읽고 쓰는 `scripts/scan.py` 는 GitHub Actions 에서도 같은 파일을 갱신할 수 있습니다.
+- CLI로도 쓸 수 있습니다: `python3 scripts/paper_trade.py status` / `run --force` / `reset`
+
+---
+
 ## 📁 폴더 구성
 
 ```
@@ -118,9 +144,10 @@ work-github-dashboard/
 ├── requirements.txt             ← 필요한 패키지 (requests · matplotlib · numpy · Pillow)
 ├── .github/workflows/scan.yml   ← 🌐 GitHub Actions 자동 스캔 정의
 ├── scripts/
-│   ├── scan.py                  ← 13대 검색식 스캔 · data.json · 텔레그램 · 차트 생성
+│   ├── scan.py                  ← 13대 검색식 스캔 · data.json · 텔레그램 · 차트 생성 (+ 모의 자동매매 자동 실행)
+│   ├── paper_trade.py           ← 모의(가상) 자동매매 계산 · docs/paper_trade.json 저장 (실제 주문 없음)
 │   ├── render_chart.py          ← 종목 차트 PNG 렌더러
-│   └── local_server.py          ← 로컬 웹 서버(8000) + 5분 자동 스캔 + .env 로더
+│   └── local_server.py          ← 로컬 웹 서버(8000) + 5분 자동 스캔 + .env 로더 + /api/paper/* API
 ├── state/                       ← 스캔 상태 (다음 스캔에 이어서 씀)
 │   ├── bars_base.json.gz        ← 일봉 스냅숏 (2026-12-18 기준, 코스피·코스닥 보통주 2,543종목)
 │   ├── bars_delta.json          ← 기준일 이후 일봉
@@ -132,6 +159,7 @@ work-github-dashboard/
 └── docs/                        ← GitHub Pages 가 서빙하는 화면
     ├── index.html               ← 정적 대시보드 (data.json + charts/*.png 만 읽음)
     ├── data.json                ← 오늘 13대 포착 결과 (시드 들어 있음)
+    ├── paper_trade.json         ← 모의 자동매매 설정·보유·매도 기록 (기본은 꺼짐)
     └── charts/*.png             ← 포착 종목 차트 (최근 것만)
 ```
 

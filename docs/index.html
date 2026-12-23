@@ -309,6 +309,60 @@ a.btn-key { background: var(--key); color: var(--on-key); }
 .past-day-body { padding: 4px 0 8px; display: flex; flex-direction: column; gap: 2px; }
 .empty { text-align: center; padding: 28px 12px; color: var(--quiet); font-size: 14px; line-height: 1.5; }
 .foot-note { text-align: center; font-size: 11px; color: var(--faint); line-height: 1.6; padding: 4px 8px 0; }
+
+/* 자동매매(모의) */
+.paper-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.paper-title { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.paper-badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.paper-badge-sim { background: var(--warn-bg); color: var(--warn); }
+.paper-badge-on { background: var(--ok-bg); color: var(--ok); }
+.paper-badge-off { background: var(--fill); color: var(--quiet); }
+.paper-desc { margin: 0; font-size: 13px; color: var(--quiet); line-height: 1.55; }
+.paper-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sum-card { background: var(--card); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sum-label { font-size: 12px; color: var(--quiet); }
+.sum-val { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sum-sub { font-size: 12px; color: var(--quiet); }
+@media (max-width: 620px) {
+  .paper-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sum-val { font-size: 17px; }
+}
+.paper-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 720px) { .paper-form-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 460px) { .paper-form-grid { grid-template-columns: 1fr; } }
+.pf-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pf-field.wide { grid-column: 1 / -1; }
+.pf-label { font-size: 12px; font-weight: 600; color: var(--quiet); }
+.pf-input-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pf-input, .pf-select {
+  width: 100%; min-width: 0; min-height: 44px; background: var(--fill);
+  border-radius: 10px; padding: 0 12px; font-size: 15px; font-weight: 600; color: var(--text);
+  outline: none; border: 1px solid transparent;
+}
+.pf-select { appearance: auto; -webkit-appearance: auto; }
+.pf-input:focus, .pf-select:focus { box-shadow: 0 0 0 2px var(--key); }
+.pf-unit { font-size: 12px; color: var(--quiet); flex: none; }
+.paper-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.paper-btn { min-height: 44px; padding: 0 16px; border-radius: 12px; background: var(--fill); color: var(--text); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.paper-btn:hover { opacity: 0.9; }
+.paper-btn-toggle-on { background: #EF4444; color: #FFFFFF; }
+.paper-btn-toggle-off { background: var(--key); color: var(--on-key); }
+.paper-btn-run { background: var(--ok); color: #FFFFFF; }
+@media (prefers-color-scheme: dark) { .paper-btn-run { color: #062816; } }
+.paper-last { font-size: 12px; color: var(--quiet); line-height: 1.5; }
+.paper-sec-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.paper-sec-title { margin: 0; font-size: 16px; font-weight: 800; }
+.paper-sec-meta { font-size: 12px; color: var(--quiet); }
+.paper-pos, .paper-trade-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+.paper-pos:last-child, .paper-trade-row:last-child { border-bottom: none; }
+.paper-pos-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.paper-pos-right { display: flex; align-items: center; gap: 10px; flex: none; }
+.paper-sell-btn { min-height: 36px; padding: 0 14px; border-radius: 10px; background: var(--fill); color: var(--text); font-size: 13px; font-weight: 700; border: 1px solid var(--line); }
+.paper-trade-right { text-align: right; flex: none; }
+@media (max-width: 520px) {
+  .paper-pos { flex-wrap: wrap; }
+  .paper-pos-right { width: 100%; justify-content: flex-end; }
+}
 </style>
 </head>
 <body>
@@ -381,6 +435,7 @@ a.btn-key { background: var(--key); color: var(--on-key); }
     <button class="tab" data-tab="top60" type="button">차주 유망 60종목</button>
     <button class="tab" data-tab="news" type="button">호재 · 악재 뉴스</button>
     <button class="tab" data-tab="watch" type="button">관심종목 · 시세검색</button>
+    <button class="tab" data-tab="paper" type="button">🤖 자동매매 (모의)</button>
   </nav>
 
   <!-- 3. Tab Panels -->
@@ -608,6 +663,7 @@ function renderPanel() {
   if (state.tab === "signals") renderSignals(area);
   else if (state.tab === "top60") renderTop60(area);
   else if (state.tab === "news") renderNews(area);
+  else if (state.tab === "paper") renderPaper(area);
   else renderWatch(area);
 }
 
@@ -974,6 +1030,554 @@ function renderWatch(area) {
   bindRowEvents(area);
 }
 
+/* ------------------------------------------------ 자동매매(모의) — 실제 주문 없음 */
+const PAPER_LS_KEY = "paper_trade_v1";
+const PAPER_SIGNAL_IDS = ["cm", "bowl", "riemann", "pro", "super_blue", "super_conv", "super_base", "larry", "new_month", "turtle", "ichimoku4", "ichimoku_yang", "riemann_sig1"];
+const PAPER_DEFAULT_CONFIG = { enabled: false, signal: "all", buy_amount: 1000000, max_holdings: 10, take_profit: 5, stop_loss: 3, initial_cash: 10000000 };
+const paper = { mode: "local", data: null, notice: "", busy: false, serverChecked: false, autoPending: false };
+
+function paperKstParts(d) {
+  const t = new Date((d ? d.getTime() : Date.now()) + 9 * 3600 * 1000);
+  return { y: t.getUTCFullYear(), mo: t.getUTCMonth() + 1, d: t.getUTCDate(), h: t.getUTCHours(), mi: t.getUTCMinutes(), s: t.getUTCSeconds(), wd: t.getUTCDay() };
+}
+function paperPad2(n) { return String(n).padStart(2, "0"); }
+function paperKstDate(d) { const p = paperKstParts(d); return `${p.y}-${paperPad2(p.mo)}-${paperPad2(p.d)}`; }
+function paperKstIso(d) { const p = paperKstParts(d); return `${p.y}-${paperPad2(p.mo)}-${paperPad2(p.d)}T${paperPad2(p.h)}:${paperPad2(p.mi)}:${paperPad2(p.s)}+09:00`; }
+function paperInWindow(d) {
+  const p = paperKstParts(d);
+  if (p.wd === 0 || p.wd === 6) return false;
+  const hm = p.h * 100 + p.mi;
+  return hm >= 800 && hm <= 2000;
+}
+function paperFmtTime(iso) {
+  if (!iso) return "-";
+  const t = new Date(iso);
+  if (isNaN(t.getTime())) return String(iso);
+  try {
+    return new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }).format(t);
+  } catch (e) {
+    return String(iso).slice(5, 16).replace("T", " ");
+  }
+}
+function paperWon(n, signed) {
+  const v = Math.round(Number(n) || 0);
+  return (signed && v > 0 ? "+" : "") + v.toLocaleString("ko-KR") + "원";
+}
+function paperPct(v) {
+  const n = Number(v) || 0;
+  return (n > 0 ? "+" : "") + n.toFixed(2) + "%";
+}
+
+function paperDefaultState() {
+  const cfg = Object.assign({}, PAPER_DEFAULT_CONFIG);
+  return { version: 1, updated_at: null, config: cfg, cash: Number(cfg.initial_cash), positions: [], trades: [], bought_today: {}, last_run: null };
+}
+function paperNormalizeConfig(raw) {
+  const c = Object.assign({}, PAPER_DEFAULT_CONFIG, raw || {});
+  const num = (v, d) => {
+    const n = Number(String(v === undefined || v === null ? "" : v).replace(/,/g, "").trim());
+    return isNaN(n) ? d : n;
+  };
+  const cfg = {};
+  cfg.enabled = !!c.enabled;
+  cfg.signal = (c.signal === "all" || PAPER_SIGNAL_IDS.indexOf(c.signal) >= 0) ? c.signal : "all";
+  cfg.buy_amount = Math.max(100000, Math.min(1000000000, Math.round(num(c.buy_amount, PAPER_DEFAULT_CONFIG.buy_amount))));
+  cfg.max_holdings = Math.max(1, Math.min(200, Math.round(num(c.max_holdings, PAPER_DEFAULT_CONFIG.max_holdings))));
+  cfg.take_profit = Math.max(0.1, Math.min(100, num(c.take_profit, PAPER_DEFAULT_CONFIG.take_profit)));
+  cfg.stop_loss = Math.max(0.1, Math.min(100, num(c.stop_loss, PAPER_DEFAULT_CONFIG.stop_loss)));
+  cfg.initial_cash = Math.max(100000, Math.min(10000000000, Math.round(num(c.initial_cash, PAPER_DEFAULT_CONFIG.initial_cash))));
+  return cfg;
+}
+function paperNormalizeState(raw) {
+  const st = paperDefaultState();
+  if (!raw || typeof raw !== "object") return st;
+  st.config = paperNormalizeConfig(raw.config || {});
+  st.cash = (raw.cash === undefined || raw.cash === null || isNaN(Number(raw.cash))) ? st.config.initial_cash : Number(raw.cash);
+  st.positions = Array.isArray(raw.positions) ? raw.positions.filter(p => p && p.code && Number(p.qty) > 0 && Number(p.buy_price) > 0).map(p => ({
+    code: String(p.code), name: p.name || String(p.code), signal: p.signal || "",
+    buy_price: Number(p.buy_price), qty: Number(p.qty),
+    amount: Number(p.amount) || Number(p.buy_price) * Number(p.qty), bought_at: p.bought_at || "",
+  })) : [];
+  st.trades = Array.isArray(raw.trades) ? raw.trades.filter(t => t && t.code).slice(-500) : [];
+  st.bought_today = (raw.bought_today && typeof raw.bought_today === "object") ? raw.bought_today : {};
+  st.last_run = raw.last_run || null;
+  st.updated_at = raw.updated_at || null;
+  return st;
+}
+
+function paperPriceMap(data, st) {
+  const pm = {};
+  const sd = {};
+  ((data && data.signals) || []).forEach(s => {
+    const c = s.code || s.c;
+    const p = Number(s.close !== undefined ? s.close : s.p);
+    const d = String(s.date || s.d || "");
+    if (c && p > 0 && (!(c in pm) || d >= (sd[c] || ""))) { pm[c] = p; sd[c] = d; }
+  });
+  const quotes = (data && data.quotes) || {};
+  Object.keys(quotes).forEach(c => {
+    const q = quotes[c] || {};
+    const p = Number(q.price);
+    if (p > 0) pm[c] = p;
+  });
+  ((st && st.positions) || []).forEach(p => { if (p.code && !(p.code in pm)) pm[p.code] = Number(p.buy_price) || 0; });
+  return pm;
+}
+
+function paperSellRecord(st, pos, sellPrice, reason, nowIso) {
+  const qty = Number(pos.qty) || 0;
+  const buyPrice = Number(pos.buy_price) || 0;
+  const amount = Number(pos.amount) || buyPrice * qty;
+  const sp = Math.round(Number(sellPrice) || 0);
+  const sellAmount = sp * qty;
+  const pnl = sellAmount - amount;
+  const trade = {
+    code: pos.code, name: pos.name, signal: pos.signal || "",
+    buy_price: buyPrice, qty: qty, amount: amount, bought_at: pos.bought_at || "",
+    sell_price: sp, sell_amount: sellAmount,
+    sell_pct: buyPrice ? Math.round((sp - buyPrice) / buyPrice * 10000) / 100 : 0,
+    pnl: pnl, pnl_pct: amount ? Math.round(pnl / amount * 10000) / 100 : 0,
+    reason: reason, sold_at: nowIso,
+  };
+  st.trades.push(trade);
+  st.cash = Number(st.cash) + sellAmount;
+  return trade;
+}
+
+function paperRunOnce(st, data, nowDate) {
+  const now = nowDate || new Date();
+  const nowIso = paperKstIso(now);
+  const today = paperKstDate(now);
+  const cfg = st.config;
+  const prices = paperPriceMap(data, st);
+  const names = (data && data.names) || {};
+  const quotes = (data && data.quotes) || {};
+  const bought = [];
+  const sold = [];
+
+  const keep = [];
+  (st.positions || []).forEach(pos => {
+    const buy = Number(pos.buy_price) || 0;
+    const cur = Number(prices[pos.code]) || buy;
+    const pct = buy ? ((cur - buy) / buy * 100) : 0;
+    let reason = null;
+    if (pct >= Number(cfg.take_profit) - 1e-9) reason = "익절";
+    else if (pct <= -Number(cfg.stop_loss) + 1e-9) reason = "손절";
+    if (!reason) { keep.push(pos); return; }
+    paperSellRecord(st, pos, cur, reason, nowIso);
+    sold.push(pos.code);
+  });
+  st.positions = keep;
+
+  const sigDate = (data && data.watch_date) || ((data && data.dates && data.dates[0]) || today);
+  if (!st.bought_today || typeof st.bought_today !== "object") st.bought_today = {};
+  if (!Array.isArray(st.bought_today[today])) st.bought_today[today] = [];
+  const boughtSet = new Set(st.bought_today[today]);
+  const held = new Set(st.positions.map(p => p.code));
+  const seen = new Set();
+
+  ((data && data.signals) || []).forEach(s => {
+    const code = s.code || s.c;
+    const sig = s.signal || s.s || "";
+    const d = String(s.date || s.d || "");
+    if (!code || d !== sigDate) return;
+    if (cfg.signal !== "all" && sig !== cfg.signal) return;
+    if (seen.has(code)) return;
+    seen.add(code);
+    if (st.positions.length >= Number(cfg.max_holdings)) return;
+    if (held.has(code) || boughtSet.has(code)) return;
+    const price = Math.round(Number(prices[code]) || 0);
+    if (price <= 0) return;
+    const qty = Math.floor(Number(cfg.buy_amount) / price);
+    if (qty < 1) return;
+    const amount = qty * price;
+    if (Number(st.cash) < amount) return;
+    st.cash = Number(st.cash) - amount;
+    st.positions.push({
+      code: code,
+      name: names[code] || (quotes[code] && quotes[code].name) || s.name || code,
+      signal: sig, buy_price: price, qty: qty, amount: amount, bought_at: nowIso,
+    });
+    st.bought_today[today].push(code);
+    held.add(code); boughtSet.add(code);
+    bought.push(code);
+  });
+
+  const cutoff = paperKstDate(new Date(now.getTime() - 7 * 86400000));
+  Object.keys(st.bought_today).forEach(k => { if (k < cutoff) delete st.bought_today[k]; });
+  st.last_run = { at: nowIso, bought: bought.length, sold: sold.length, bought_codes: bought, sold_codes: sold };
+  st.updated_at = nowIso;
+  return { bought: bought.length, sold: sold.length, bought_codes: bought, sold_codes: sold };
+}
+
+function paperManualSell(st, data, code, nowDate) {
+  const now = nowDate || new Date();
+  const idx = (st.positions || []).findIndex(p => p.code === code);
+  if (idx < 0) return false;
+  const pos = st.positions[idx];
+  const prices = paperPriceMap(data, st);
+  const cur = Number(prices[code]) || Number(pos.buy_price) || 0;
+  paperSellRecord(st, pos, cur, "수동", paperKstIso(now));
+  st.positions.splice(idx, 1);
+  st.updated_at = paperKstIso(now);
+  return true;
+}
+
+function paperSummary(st, data) {
+  const prices = paperPriceMap(data, st);
+  let holdingsValue = 0;
+  let unrealized = 0;
+  const rows = (st.positions || []).map(p => {
+    const cur = Math.round(Number(prices[p.code]) || Number(p.buy_price) || 0);
+    const value = cur * Number(p.qty);
+    const pnl = value - Number(p.amount);
+    const pct = Number(p.amount) ? (pnl / Number(p.amount) * 100) : 0;
+    holdingsValue += value;
+    unrealized += pnl;
+    return Object.assign({}, p, { cur: cur, curValue: value, evalPnl: pnl, evalPct: pct });
+  });
+  const realized = (st.trades || []).reduce((a, t) => a + (Number(t.pnl) || 0), 0);
+  const initial = Number(st.config.initial_cash) || 0;
+  const cash = Number(st.cash) || 0;
+  const total = cash + holdingsValue;
+  const totalPnl = total - initial;
+  return {
+    rows: rows, holdingsValue: holdingsValue, unrealized: unrealized, realized: realized,
+    initial: initial, total: total, totalPnl: totalPnl,
+    totalPct: initial ? (totalPnl / initial * 100) : 0,
+    cash: cash, tradeCount: (st.trades || []).length, posCount: (st.positions || []).length,
+  };
+}
+
+function paperLoadLocal() {
+  try {
+    const raw = localStorage.getItem(PAPER_LS_KEY);
+    if (raw) return paperNormalizeState(JSON.parse(raw));
+  } catch (e) {}
+  return null;
+}
+function paperSaveLocal(st) {
+  try { localStorage.setItem(PAPER_LS_KEY, JSON.stringify(st)); } catch (e) {}
+}
+
+async function paperServerGetState() {
+  const res = await fetch("api/paper/state?t=" + Date.now(), { cache: "no-store" });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const j = await res.json();
+  if (!j || !j.config) throw new Error("상태 형식 오류");
+  return j;
+}
+async function paperServerPost(action, body) {
+  const res = await fetch("api/paper/" + action, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}),
+  });
+  const j = await res.json().catch(() => null);
+  if (!res.ok || !j || !j.config) throw new Error((j && j.error) || ("HTTP " + res.status));
+  return j;
+}
+async function paperRefreshFromServer() {
+  try {
+    const j = await paperServerGetState();
+    paper.mode = "server";
+    paper.data = paperNormalizeState(j);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function paperCollectForm() {
+  const cfg = Object.assign({}, paper.data.config);
+  const sigEl = document.getElementById("pf-signal");
+  if (sigEl) cfg.signal = sigEl.value;
+  const getNum = (id, fallback) => {
+    const el = document.getElementById(id);
+    if (!el || String(el.value).trim() === "") return fallback;
+    const v = Number(String(el.value).replace(/,/g, "").trim());
+    return isNaN(v) ? fallback : v;
+  };
+  cfg.buy_amount = getNum("pf-buy-amount", cfg.buy_amount);
+  cfg.max_holdings = getNum("pf-max-holdings", cfg.max_holdings);
+  cfg.take_profit = getNum("pf-take-profit", cfg.take_profit);
+  cfg.stop_loss = getNum("pf-stop-loss", cfg.stop_loss);
+  cfg.initial_cash = getNum("pf-initial-cash", cfg.initial_cash);
+  return cfg;
+}
+
+async function paperActionSaveConfig(patch, noticeText) {
+  const st = paper.data;
+  const cfg = paperNormalizeConfig(Object.assign({}, st.config, patch || {}));
+  if (paper.mode === "server") {
+    paper.data = paperNormalizeState(await paperServerPost("config", cfg));
+  } else {
+    const oldInitial = Number(st.config.initial_cash) || 0;
+    if (cfg.initial_cash !== oldInitial) st.cash = Number(st.cash) + (cfg.initial_cash - oldInitial);
+    st.config = cfg;
+    st.updated_at = paperKstIso(new Date());
+    paperSaveLocal(st);
+  }
+  paper.notice = noticeText || "";
+}
+
+async function paperGuard(fn) {
+  if (paper.busy) return;
+  paper.busy = true;
+  try {
+    await fn();
+  } catch (e) {
+    paper.notice = "오류: " + (e && e.message ? e.message : e);
+  } finally {
+    paper.busy = false;
+  }
+  if (state.tab === "paper") renderPanel();
+}
+
+function paperMaybeAutoRun() {
+  if (!paper.autoPending || !paper.data || !state.loaded) return;
+  paper.autoPending = false;
+  if (paper.mode !== "local" || !paper.data.config.enabled) return;
+  const now = new Date();
+  if (!paperInWindow(now)) return;
+  const res = paperRunOnce(paper.data, INIT, now);
+  paperSaveLocal(paper.data);
+  if (res.bought || res.sold) {
+    paper.notice = `자동 실행: 가상 매수 ${res.bought}종목, 가상 매도 ${res.sold}종목`;
+  }
+  if (state.tab === "paper") renderPanel();
+}
+
+async function initPaper() {
+  let serverOk = false;
+  try { serverOk = await paperRefreshFromServer(); } catch (e) { serverOk = false; }
+  paper.serverChecked = true;
+  if (!serverOk) {
+    paper.mode = "local";
+    let st = paperLoadLocal();
+    if (!st) {
+      try {
+        const res = await fetch("paper_trade.json?t=" + Date.now(), { cache: "no-store" });
+        if (res.ok) st = paperNormalizeState(await res.json());
+      } catch (e) {}
+    }
+    paper.data = st || paperDefaultState();
+    paperSaveLocal(paper.data);
+  }
+  paper.autoPending = true;
+  paperMaybeAutoRun();
+  if (state.tab === "paper") renderPanel();
+}
+
+function renderPaper(area) {
+  if (!paper.data) {
+    area.innerHTML = `<section class="card"><div class="empty">모의 자동매매 상태를 불러오는 중…</div></section>`;
+    return;
+  }
+  const st = paper.data;
+  const cfg = st.config;
+  const labels = INIT.labels || {};
+  const sum = paperSummary(st, INIT);
+
+  const signalOptions = [`<option value="all" ${cfg.signal === "all" ? "selected" : ""}>13대 검색식 전체</option>`]
+    .concat(PAPER_SIGNAL_IDS.map(id => `<option value="${esc(id)}" ${cfg.signal === id ? "selected" : ""}>${esc(labels[id] || id)}</option>`))
+    .join("");
+
+  const posRows = sum.rows.length ? sum.rows.map(r => `
+    <div class="paper-pos">
+      <div class="paper-pos-left">
+        <div class="row-title">
+          <span class="row-name">${esc(r.name)}</span>
+          <span class="row-code">${esc(r.code)}</span>
+          ${r.signal ? `<span class="tag tag-neutral">${esc(labels[r.signal] || r.signal)}</span>` : ""}
+        </div>
+        <div class="row-sub">매수 ${fmtNum(r.buy_price)}원 · ${fmtNum(r.qty)}주 · 매수금액 ${fmtNum(r.amount)}원 · ${esc(paperFmtTime(r.bought_at))}</div>
+      </div>
+      <div class="paper-pos-right">
+        <div class="price-col">
+          <div class="price-val">${fmtNum(r.cur)}원</div>
+          <div class="price-rate ${rateClass(r.evalPnl)}">평가손익 ${paperWon(r.evalPnl, true)} (${paperPct(r.evalPct)})</div>
+        </div>
+        <button class="paper-sell-btn" type="button" data-paper-sell="${esc(r.code)}">매도</button>
+      </div>
+    </div>`).join("") : `<div class="empty">아직 보유 중인 종목이 없어요.<br>자동매매를 켜거나 <b>지금 1회 실행</b>을 눌러 보세요.</div>`;
+
+  const trades = (st.trades || []).slice().reverse();
+  const tradeRows = trades.length ? trades.map(t => {
+    const reasonCls = t.reason === "익절" ? "tag-up" : t.reason === "손절" ? "tag-down" : "tag-neutral";
+    return `
+    <div class="paper-trade-row">
+      <div class="paper-pos-left">
+        <div class="row-title">
+          <span class="tag ${reasonCls}">${esc(t.reason || "매도")}</span>
+          <span class="row-name">${esc(t.name || t.code)}</span>
+          <span class="row-code">${esc(t.code)}</span>
+        </div>
+        <div class="row-sub">매수 ${fmtNum(t.buy_price)}원 → 매도 ${fmtNum(t.sell_price)}원 · ${fmtNum(t.qty)}주 · ${esc(paperFmtTime(t.sold_at))}</div>
+      </div>
+      <div class="paper-trade-right">
+        <div class="price-val ${rateClass(t.pnl)}">${paperWon(t.pnl, true)}</div>
+        <div class="price-rate ${rateClass(t.pnl_pct)}">${paperPct(t.pnl_pct)}</div>
+      </div>
+    </div>`;
+  }).join("") : `<div class="empty">아직 매도 체결 기록이 없어요.</div>`;
+
+  const lr = st.last_run;
+  const lastLine = (lr && lr.at)
+    ? `가상 매수 ${lr.bought || 0}종목, 가상 매도 ${lr.sold || 0}종목 · ${paperFmtTime(lr.at)}`
+    : "아직 실행 기록이 없습니다.";
+
+  area.innerHTML = `
+    <section class="card">
+      <div class="paper-head">
+        <h2 class="paper-title">자동매매</h2>
+        <span class="paper-badge paper-badge-sim">모의매매 · 실제 주문 없음</span>
+        <span class="paper-badge ${cfg.enabled ? "paper-badge-on" : "paper-badge-off"}">${cfg.enabled ? "실행 중" : "정지"}</span>
+      </div>
+      <p class="paper-desc">증권사 계좌와 연결되지 않은 가상 매매입니다. 켜 두면 평일 08:00~20:00에 선택한 검색식 신호 종목을 가상 매수하고, 익절·손절 %에 닿으면 가상 매도합니다. 같은 종목은 하루에 한 번만 삽니다. 수수료·세금·슬리피지는 반영하지 않았습니다.</p>
+    </section>
+
+    <div class="paper-summary">
+      <div class="sum-card">
+        <div class="sum-label">총 평가금액</div>
+        <div class="sum-val">${paperWon(sum.total)}</div>
+        <div class="sum-sub">초기 자금 ${fmtNum(sum.initial)}원</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-label">총 수익금액</div>
+        <div class="sum-val ${rateClass(sum.totalPnl)}">${paperWon(sum.totalPnl, true)}</div>
+        <div class="sum-sub">총 수익률 <span class="${rateClass(sum.totalPnl)}">${paperPct(sum.totalPct)}</span></div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-label">현금</div>
+        <div class="sum-val">${paperWon(sum.cash)}</div>
+        <div class="sum-sub">가상 매수 가능 현금</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-label">보유 평가금액</div>
+        <div class="sum-val">${paperWon(sum.holdingsValue)}</div>
+        <div class="sum-sub">보유 ${sum.posCount}종목 현재가 기준</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-label">실현손익 합계</div>
+        <div class="sum-val ${rateClass(sum.realized)}">${paperWon(sum.realized, true)}</div>
+        <div class="sum-sub">매도 ${sum.tradeCount}건</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-label">보유 평가손익 합계</div>
+        <div class="sum-val ${rateClass(sum.unrealized)}">${paperWon(sum.unrealized, true)}</div>
+        <div class="sum-sub">보유 ${sum.posCount}종목</div>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="paper-form-grid">
+        <div class="pf-field wide">
+          <label class="pf-label" for="pf-signal">매수 검색식</label>
+          <select class="pf-select" id="pf-signal">${signalOptions}</select>
+        </div>
+        <div class="pf-field">
+          <label class="pf-label" for="pf-buy-amount">종목당 매수금액</label>
+          <div class="pf-input-row"><input class="pf-input" id="pf-buy-amount" type="number" inputmode="numeric" min="100000" step="10000" value="${cfg.buy_amount}"><span class="pf-unit">원</span></div>
+        </div>
+        <div class="pf-field">
+          <label class="pf-label" for="pf-max-holdings">최대 보유 종목</label>
+          <div class="pf-input-row"><input class="pf-input" id="pf-max-holdings" type="number" inputmode="numeric" min="1" step="1" value="${cfg.max_holdings}"><span class="pf-unit">종목</span></div>
+        </div>
+        <div class="pf-field">
+          <label class="pf-label" for="pf-take-profit">익절 %</label>
+          <div class="pf-input-row"><input class="pf-input" id="pf-take-profit" type="number" inputmode="decimal" min="0.1" step="0.1" value="${cfg.take_profit}"><span class="pf-unit">%</span></div>
+        </div>
+        <div class="pf-field">
+          <label class="pf-label" for="pf-stop-loss">손절 %</label>
+          <div class="pf-input-row"><input class="pf-input" id="pf-stop-loss" type="number" inputmode="decimal" min="0.1" step="0.1" value="${cfg.stop_loss}"><span class="pf-unit">%</span></div>
+        </div>
+        <div class="pf-field">
+          <label class="pf-label" for="pf-initial-cash">초기 자금</label>
+          <div class="pf-input-row"><input class="pf-input" id="pf-initial-cash" type="number" inputmode="numeric" min="100000" step="100000" value="${cfg.initial_cash}"><span class="pf-unit">원</span></div>
+        </div>
+      </div>
+      <div class="paper-btns">
+        <button class="paper-btn ${cfg.enabled ? "paper-btn-toggle-on" : "paper-btn-toggle-off"}" id="pf-toggle" type="button">${cfg.enabled ? "자동매매 끄기" : "자동매매 켜기"}</button>
+        <button class="paper-btn" id="pf-save" type="button">설정만 저장</button>
+        <button class="paper-btn paper-btn-run" id="pf-run" type="button">지금 1회 실행</button>
+        <button class="paper-btn" id="pf-reset" type="button">기록 초기화</button>
+      </div>
+      <div class="paper-last">최근 실행: ${esc(lastLine)}${paper.notice ? " · " + esc(paper.notice) : ""}</div>
+      <div class="paper-last">${paper.mode === "server" ? "저장 위치: docs/paper_trade.json (로컬 서버 · 재시작해도 기록 유지)" : "저장 위치: 이 브라우저(localStorage) · GitHub Pages에서도 동작"}</div>
+    </section>
+
+    <section class="card" style="gap:8px;">
+      <div class="paper-sec-head">
+        <h3 class="paper-sec-title">보유 종목 ${sum.posCount}종목</h3>
+        <span class="paper-sec-meta">평가손익 합계 <b class="${rateClass(sum.unrealized)}">${paperWon(sum.unrealized, true)}</b></span>
+      </div>
+      <div class="list">${posRows}</div>
+    </section>
+
+    <section class="card" style="gap:8px;">
+      <div class="paper-sec-head">
+        <h3 class="paper-sec-title">매도 체결 기록</h3>
+        <span class="paper-sec-meta">${sum.tradeCount}건 · 실현손익 합계 <b class="${rateClass(sum.realized)}">${paperWon(sum.realized, true)}</b></span>
+      </div>
+      <div class="list">${tradeRows}</div>
+    </section>`;
+
+  const toggleBtn = document.getElementById("pf-toggle");
+  if (toggleBtn) toggleBtn.onclick = () => paperGuard(async () => {
+    const formCfg = paperCollectForm();
+    formCfg.enabled = !paper.data.config.enabled;
+    await paperActionSaveConfig(formCfg, formCfg.enabled ? "자동매매를 켰습니다." : "자동매매를 껐습니다.");
+  });
+  const saveBtn = document.getElementById("pf-save");
+  if (saveBtn) saveBtn.onclick = () => paperGuard(async () => {
+    await paperActionSaveConfig(paperCollectForm(), "설정을 저장했습니다.");
+  });
+  const runBtn = document.getElementById("pf-run");
+  if (runBtn) runBtn.onclick = () => paperGuard(async () => {
+    await paperActionSaveConfig(paperCollectForm(), "");
+    if (paper.mode === "server") {
+      paper.data = paperNormalizeState(await paperServerPost("run", {}));
+      const last = paper.data.last_run || {};
+      paper.notice = `가상 매수 ${last.bought || 0}종목, 가상 매도 ${last.sold || 0}종목`;
+    } else {
+      const res = paperRunOnce(paper.data, INIT, new Date());
+      paperSaveLocal(paper.data);
+      paper.notice = `가상 매수 ${res.bought}종목, 가상 매도 ${res.sold}종목`;
+    }
+  });
+  const resetBtn = document.getElementById("pf-reset");
+  if (resetBtn) resetBtn.onclick = () => {
+    let ok = false;
+    try { ok = window.confirm("가상 매매 기록(보유·매도·현금)을 모두 초기화할까요?\n설정은 그대로 남습니다."); } catch (e) { ok = true; }
+    if (!ok) return;
+    paperGuard(async () => {
+      if (paper.mode === "server") {
+        paper.data = paperNormalizeState(await paperServerPost("reset", {}));
+      } else {
+        const cfg = paper.data.config;
+        const fresh = paperDefaultState();
+        fresh.config = cfg;
+        fresh.cash = Number(cfg.initial_cash);
+        fresh.updated_at = paperKstIso(new Date());
+        paper.data = fresh;
+        paperSaveLocal(paper.data);
+      }
+      paper.notice = "기록을 초기화했습니다. (설정은 유지)";
+    });
+  };
+  area.querySelectorAll("[data-paper-sell]").forEach(btn => {
+    btn.onclick = () => paperGuard(async () => {
+      const code = btn.dataset.paperSell;
+      if (paper.mode === "server") {
+        paper.data = paperNormalizeState(await paperServerPost("sell", { code: code }));
+      } else {
+        if (!paperManualSell(paper.data, INIT, code, new Date())) throw new Error("보유 중인 종목이 아닙니다.");
+        paperSaveLocal(paper.data);
+      }
+      paper.notice = "가상 매도했습니다.";
+    });
+  });
+}
+
 function bindRowEvents(root) {
   root.querySelectorAll("[data-star]").forEach(btn => {
     btn.onclick = (e) => { e.stopPropagation(); toggleStar(btn.dataset.star); };
@@ -1129,6 +1733,12 @@ async function loadData(showSpin) {
     state.loaded = true;
     renderHero();
     renderPanel();
+    if (paper.mode === "server") {
+      paperRefreshFromServer().then(() => { if (state.tab === "paper") renderPanel(); });
+    } else {
+      paper.autoPending = true;
+      paperMaybeAutoRun();
+    }
   } catch (e) {
     const st = document.getElementById("live-status");
     if (st) st.textContent = "데이터를 불러오지 못했어요 — 잠시 후 새로고침을 눌러 주세요 (" + e.message + ")";
@@ -1172,6 +1782,7 @@ document.addEventListener("visibilitychange", () => {
 
 renderPanel();
 loadData(false);
+initPaper();
 setInterval(() => {
   if (document.visibilityState === "visible") loadData(false);
 }, 180000);

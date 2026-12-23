@@ -705,8 +705,8 @@ def main():
     hm = now.hour * 100 + now.minute
     is_close_sweep = (1520 <= hm <= 1600)
 
-    if not args.force and (now.weekday() >= 5 or hm < 905 or hm > 1600 or (1400 < hm < 1520)):
-        print("장 시간 외 또는 14:00~15:20 휴지 구간 — 스캔 생략 (%s)" % now.strftime("%Y-%m-%d %H:%M"))
+    if not args.force and (now.weekday() >= 5 or hm < 905 or hm > 1600):
+        print("장 시간 외 — 스캔 생략 (%s)" % now.strftime("%Y-%m-%d %H:%M"))
         return 0
 
     # ----- state
@@ -1562,10 +1562,18 @@ def main():
             # 새 포착이 없어도 오늘의 상위 포착 종목 차트가 아직 없으면 만들어 둔다
             for day_key, lst in sorted(cands.items(), key=lambda kv: -max([x["score"] for x in kv[1]] or [0])):
                 chart_items.extend(lst[:2])
-        generate_charts(chart_items, today, max_charts=10)
+        generate_charts(chart_items, today, max_charts=50)
 
     # ----- bars_base 가 아직 오래됐으면 다음 스캔을 위해 정리(위에서 이미 처리됨)
     payload = write_data_json(now)
+    # ----- 모의(가상) 자동매매 — 켜짐 상태면 스캔 직후 1회 실행 (실제 주문 없음)
+    try:
+        if SCRIPT_DIR not in sys.path:
+            sys.path.insert(0, SCRIPT_DIR)
+        import paper_trade
+        paper_trade.auto_run_from_payload(payload, now)
+    except Exception as e:
+        print("paper trade 자동 실행 실패: %s" % e, file=sys.stderr)
     print("새 포착 %d건 (발송 %d · 보류 %d) · 오늘 누적 %d건 · 후보 cm=%d bowl=%d riemann=%d pro=%d "
           "super_blue=%d super_conv=%d super_base=%d larry=%d new_month=%d turtle=%d ichimoku4=%d "
           "ichimoku_yang=%d riemann_sig1=%d · data.json signals=%d" % (
