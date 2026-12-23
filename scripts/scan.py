@@ -1562,7 +1562,7 @@ def main():
             # 새 포착이 없어도 오늘의 상위 포착 종목 차트가 아직 없으면 만들어 둔다
             for day_key, lst in sorted(cands.items(), key=lambda kv: -max([x["score"] for x in kv[1]] or [0])):
                 chart_items.extend(lst[:2])
-        generate_charts(chart_items, today, max_charts=10)
+        generate_charts(chart_items, today, max_charts=50)
 
     # ----- bars_base 가 아직 오래됐으면 다음 스캔을 위해 정리(위에서 이미 처리됨)
     payload = write_data_json(now)
