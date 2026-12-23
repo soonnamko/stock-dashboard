@@ -1,0 +1,1180 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내 주식 대시보드 · 13대 검색식</title>
+<style>
+:root {
+  --ground: #F6F7F9;
+  --card: #FFFFFF;
+  --fill: #F3F4F6;
+  --text: #111214;
+  --quiet: #6B7078;
+  --faint: #9AA0A8;
+  --key: #111214;
+  --on-key: #FFFFFF;
+  --up: #D92D20;
+  --up-bg: rgba(217, 45, 32, 0.10);
+  --down: #1570EF;
+  --down-bg: rgba(21, 112, 239, 0.10);
+  --ok: #039855;
+  --ok-bg: rgba(3, 152, 85, 0.10);
+  --warn: #DC6803;
+  --warn-bg: rgba(220, 104, 3, 0.10);
+  --line: #ECEEF2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #101114;
+    --card: #1B1D22;
+    --fill: rgba(255, 255, 255, 0.08);
+    --text: #F4F5F7;
+    --quiet: #B6BAC4;
+    --faint: #7E8490;
+    --key: #F4F5F7;
+    --on-key: #111214;
+    --up: #F97066;
+    --up-bg: rgba(249, 112, 102, 0.16);
+    --down: #53B1FD;
+    --down-bg: rgba(83, 177, 253, 0.16);
+    --ok: #32D583;
+    --ok-bg: rgba(50, 213, 131, 0.16);
+    --warn: #FDB022;
+    --warn-bg: rgba(253, 176, 34, 0.16);
+    --line: rgba(255, 255, 255, 0.07);
+  }
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, "Malgun Gothic", system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+.wrap {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+button, input {
+  font: inherit;
+  color: inherit;
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 0;
+}
+button { cursor: pointer; transition: transform 120ms ease-out, opacity 120ms ease-out; }
+button:active, a.btn:active, .row:active { transform: scale(0.97); }
+.glyph { width: 18px; height: 18px; flex: none; }
+
+/* Hero card */
+.hero {
+  background: linear-gradient(135deg, #161B22 0%, #1E242E 100%);
+  color: #FFFFFF;
+  border-radius: 20px;
+  padding: 20px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hero-title { display: flex; align-items: center; gap: 10px; }
+.hero-title h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+.hero-sub { font-size: 12px; color: rgba(255, 255, 255, 0.72); margin-top: 2px; }
+.refresh-btn {
+  min-width: 44px; min-height: 44px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14); color: #FFFFFF;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0 12px; gap: 6px; font-size: 13px; font-weight: 600; flex: none;
+}
+.refresh-btn.spinning svg { animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.indices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.idx-tile { background: rgba(255, 255, 255, 0.12); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.idx-name { font-size: 12px; color: rgba(255, 255, 255, 0.72); }
+.idx-val { font-size: 16px; font-weight: 700; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.idx-rate { font-size: 12px; font-weight: 600; margin-top: 2px; }
+
+/* Tabs */
+.tabs {
+  display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  min-width: 0; padding-bottom: 2px;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  min-height: 44px; padding: 0 16px; border-radius: 999px;
+  background: var(--card); color: var(--quiet);
+  font-size: 14px; font-weight: 600; white-space: nowrap; flex: none;
+}
+.tab.active { background: var(--key); color: var(--on-key); }
+
+/* Card & filters */
+.card {
+  background: var(--card); border-radius: 20px; padding: 18px;
+  display: flex; flex-direction: column; gap: 14px; min-width: 0;
+}
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.card-title { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+.card-meta { font-size: 12px; color: var(--quiet); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.chip {
+  min-height: 36px; padding: 0 12px; border-radius: 999px;
+  background: var(--fill); color: var(--quiet);
+  font-size: 13px; font-weight: 600; white-space: nowrap; flex: none;
+}
+.chip.active { background: var(--key); color: var(--on-key); }
+.chip .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); margin-right: 5px; vertical-align: middle; }
+.search-row { display: flex; gap: 8px; min-width: 0; }
+.search-box {
+  flex: 1; min-width: 0; min-height: 44px; background: var(--fill);
+  border-radius: 12px; padding: 0 14px; display: flex; align-items: center; gap: 8px;
+}
+.search-box:focus-within { box-shadow: 0 0 0 2px var(--key); }
+.search-box input { width: 100%; min-width: 0; font-size: 15px; outline: none; }
+.search-box input::placeholder { color: var(--faint); }
+.search-icon-btn {
+  appearance: none; border: none; background: transparent; color: var(--quiet);
+  padding: 0; width: 32px; height: 32px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; border-radius: 8px;
+}
+.search-icon-btn:active { background: var(--line); }
+.btn-primary {
+  min-height: 44px; padding: 0 16px; border-radius: 12px;
+  background: var(--key); color: var(--on-key);
+  font-size: 14px; font-weight: 600; white-space: nowrap;
+}
+
+/* Stock rows — 컴팩트 + 연한 구분선 */
+.list { display: flex; flex-direction: column; gap: 0; }
+.row {
+  min-height: 42px; padding: 5px 8px; border-radius: 0;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; text-align: left; width: 100%; cursor: pointer;
+}
+.row:not(:last-child) { border-bottom: 1px solid var(--line); }
+.row:hover { background: var(--fill); border-radius: 8px; }
+.row-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.row-title { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; min-width: 0; flex-wrap: wrap; }
+.row-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-code { font-size: 12px; color: var(--quiet); font-weight: 500; }
+.row-sub { font-size: 13px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-right { display: flex; align-items: center; gap: 10px; flex: none; }
+.price-col { text-align: right; }
+.price-val { font-size: 15px; font-weight: 700; }
+.price-rate { font-size: 12px; font-weight: 600; }
+.up { color: var(--up); }
+.down { color: var(--down); }
+.flat { color: var(--quiet); }
+
+.tag {
+  display: inline-flex; align-items: center; padding: 2px 8px;
+  border-radius: 999px; font-size: 11px; font-weight: 700; flex: none;
+}
+.tag-up { background: var(--up-bg); color: var(--up); }
+.tag-down { background: var(--down-bg); color: var(--down); }
+.tag-ok { background: var(--ok-bg); color: var(--ok); }
+.tag-warn { background: var(--warn-bg); color: var(--warn); }
+.tag-mat-conf { background: #DCFCE7; color: #15803D; }
+.tag-mat-exp { background: #FEF3C7; color: #B45309; }
+@media (prefers-color-scheme: dark) {
+  .tag-mat-conf { background: rgba(34, 197, 94, 0.22); color: #4ADE80; }
+  .tag-mat-exp { background: rgba(245, 158, 11, 0.22); color: #FBBF24; }
+}
+.tag-neutral { background: var(--fill); color: var(--quiet); }
+
+.star-btn {
+  min-width: 44px; min-height: 44px; display: inline-flex; align-items: center;
+  justify-content: center; color: var(--faint); border-radius: 999px;
+}
+.star-btn.starred { color: #F59E0B; }
+
+/* News */
+.news-item {
+  padding: 12px; border-radius: 12px; background: var(--fill);
+  display: flex; flex-direction: column; gap: 6px; text-align: left; width: 100%;
+}
+.news-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.news-who { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
+.news-date { font-size: 12px; color: var(--quiet); }
+.news-title { font-size: 14px; font-weight: 600; line-height: 1.4; }
+.news-note { font-size: 13px; color: var(--quiet); line-height: 1.4; }
+
+/* Modal Sheet */
+.backdrop {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55);
+  display: none; align-items: flex-end; justify-content: center;
+  z-index: 100; padding: 6px;
+}
+.backdrop.open { display: flex; }
+.sheet {
+  background: var(--card); border-radius: 20px; width: 100%; max-width: 1200px;
+  max-height: 97vh; overflow-y: auto;
+  padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.24);
+  display: flex; flex-direction: column; gap: 8px;
+}
+@media (min-width: 680px) {
+  .backdrop { align-items: center; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+}
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.sheet-title { font-size: 20px; font-weight: 700; margin: 0; }
+.sheet-price { font-size: 24px; font-weight: 700; margin-top: 4px; }
+.close-btn {
+  min-width: 44px; min-height: 44px; border-radius: 999px; background: var(--fill);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.chart-box {
+  background: #0D1117; border-radius: 8px; margin: 0 -14px; flex-shrink: 0;
+  overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
+  min-height: 280px; display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.chart-box.clickable { cursor: zoom-in; }
+.chart-box img { width: 100%; height: auto; display: block; }
+@media (min-width: 641px) {
+  .chart-box img { width: 100%; height: auto; max-height: 76vh; object-fit: contain; }
+}
+@media (max-width: 640px) {
+  .chart-box { justify-content: flex-start; min-height: 310px; }
+  .chart-box img { width: 185%; max-width: none; min-width: 185%; }
+}
+.chart-hint {
+  position: absolute; right: 8px; bottom: 8px; background: rgba(0, 0, 0, 0.65);
+  color: #FFFFFF; font-size: 11px; font-weight: 600; padding: 4px 8px;
+  border-radius: 999px; pointer-events: none;
+}
+.chart-loading { color: #9AA0A8; font-size: 13px; padding: 40px 16px; text-align: center; line-height: 1.5; }
+.chart-loading a { color: #93C5FD; text-decoration: underline; }
+
+/* Fullscreen Chart Zoom Viewer */
+.zoom-viewer {
+  position: fixed; inset: 0; background: #0A0D12; z-index: 200;
+  display: none; flex-direction: column;
+}
+.zoom-viewer.open { display: flex; }
+.zoom-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 12px 14px; background: rgba(16, 17, 20, 0.92); color: #FFFFFF; flex: none;
+}
+.zoom-controls { display: flex; align-items: center; gap: 6px; }
+.zoom-btn {
+  min-height: 38px; padding: 0 12px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14); color: #FFFFFF;
+  font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.zoom-btn.active { background: #FFFFFF; color: #111214; }
+.zoom-stage {
+  flex: 1; overflow: auto; -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y pinch-zoom;
+  display: flex; align-items: center; justify-content: center; padding: 8px;
+}
+.zoom-stage.zoomed { align-items: flex-start; justify-content: flex-start; }
+.zoom-stage img {
+  display: block; max-width: 100%; height: auto; transform-origin: top left;
+  transition: width 150ms ease-out;
+}
+.zoom-stage.rotated { align-items: center; justify-content: center; overflow: hidden; }
+.zoom-stage.rotated img {
+  max-width: none; width: 92vh; max-height: 94vw;
+  object-fit: contain; transform: rotate(90deg);
+}
+.sheet-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+a.btn {
+  min-height: 44px; border-radius: 12px; display: inline-flex; align-items: center;
+  justify-content: center; gap: 6px; font-size: 14px; font-weight: 600;
+  text-decoration: none; padding: 0 12px;
+}
+a.btn-fill { background: var(--fill); color: var(--text); }
+a.btn-key { background: var(--key); color: var(--on-key); }
+
+.past-day-btn {
+  width: 100%; min-height: 48px; padding: 12px 14px; border-radius: 12px;
+  background: var(--fill); display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; text-align: left; font-size: 14px; font-weight: 600;
+}
+.past-day-meta { display: flex; align-items: center; gap: 6px; color: var(--quiet); font-size: 13px; font-weight: 500; }
+.past-day-body { padding: 4px 0 8px; display: flex; flex-direction: column; gap: 2px; }
+.empty { text-align: center; padding: 28px 12px; color: var(--quiet); font-size: 14px; line-height: 1.5; }
+.foot-note { text-align: center; font-size: 11px; color: var(--faint); line-height: 1.6; padding: 4px 8px 0; }
+</style>
+</head>
+<body>
+<!-- SVG 아이콘 모음 -->
+<svg style="display:none" aria-hidden="true">
+  <symbol id="glyph-rotate-ccw" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/>
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 4.5V9h4.5"/>
+  </symbol>
+  <symbol id="glyph-star" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3.6l2.6 5.3 5.8.9-4.2 4.1 1 5.8L12 16.9l-5.2 2.8 1-5.8L3.6 9.8l5.8-.9z"/>
+  </symbol>
+  <symbol id="glyph-x" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/>
+  </symbol>
+  <symbol id="glyph-link" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10.5 13.5a4.5 4.5 0 0 0 6.4 0l2.6-2.6a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/>
+    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M13.5 10.5a4.5 4.5 0 0 0-6.4 0l-2.6 2.6a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/>
+  </symbol>
+  <symbol id="glyph-search" viewBox="0 0 24 24">
+    <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M16 16l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="glyph-chevron-up" viewBox="0 0 24 24">
+    <path d="M6 14l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="glyph-chevron-down" viewBox="0 0 24 24">
+    <path d="M6 10l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+</svg>
+
+<div class="wrap">
+  <!-- 1. Hero Card -->
+  <section class="hero">
+    <div class="hero-top">
+      <div class="hero-title">
+        <div>
+          <h1>내 주식 대시보드</h1>
+          <div class="hero-sub" id="live-status">불러오는 중…</div>
+        </div>
+      </div>
+      <button class="refresh-btn" id="btn-refresh" type="button" aria-label="데이터 새로고침">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-rotate-ccw"></use></svg>
+        <span>새로고침</span>
+      </button>
+    </div>
+
+    <div class="indices">
+      <div class="idx-tile">
+        <div class="idx-name">코스피</div>
+        <div class="idx-val" id="idx-kospi">-</div>
+        <div class="idx-rate" id="idx-kospi-rate">-</div>
+      </div>
+      <div class="idx-tile">
+        <div class="idx-name">코스닥</div>
+        <div class="idx-val" id="idx-kosdaq">-</div>
+        <div class="idx-rate" id="idx-kosdaq-rate">-</div>
+      </div>
+      <div class="idx-tile">
+        <div class="idx-name">원/달러</div>
+        <div class="idx-val" id="idx-fx">-</div>
+        <div class="idx-rate" id="idx-fx-rate">-</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Navigation Tabs -->
+  <nav class="tabs" aria-label="대시보드 메뉴">
+    <button class="tab active" data-tab="signals" type="button">13대 검색식 포착</button>
+    <button class="tab" data-tab="top60" type="button">차주 유망 60종목</button>
+    <button class="tab" data-tab="news" type="button">호재 · 악재 뉴스</button>
+    <button class="tab" data-tab="watch" type="button">관심종목 · 시세검색</button>
+  </nav>
+
+  <!-- 3. Tab Panels -->
+  <main id="panel-area"></main>
+
+  <div class="foot-note">
+    GitHub Actions + GitHub Pages · 피클 크레딧 0 · 평일 장중 15분 자동 갱신<br>
+    자료는 네이버 금융 시세 기준 참고용이며, 투자 판단과 책임은 본인에게 있습니다.
+  </div>
+</div>
+
+<!-- 4. Stock Detail & Chart Modal -->
+<div class="backdrop" id="modal-backdrop">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <div>
+        <h2 class="sheet-title" id="m-title">종목명</h2>
+        <div class="sheet-price" id="m-price">-</div>
+        <div class="card-meta" id="m-sub">-</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="star-btn" id="m-star" type="button" aria-label="관심종목 토글">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-star"></use></svg>
+        </button>
+        <button class="close-btn" id="m-close" type="button" aria-label="닫기">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="chips" id="m-signals"></div>
+
+    <div class="chart-box" id="m-chart-box">
+      <div class="chart-loading">차트 불러오는 중…</div>
+    </div>
+
+    <div class="sheet-actions">
+      <a class="btn btn-fill" id="m-naver" href="#" target="_blank" rel="noopener">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-link"></use></svg>
+        <span>네이버 증권</span>
+      </a>
+      <a class="btn btn-fill" id="m-news" href="#" target="_blank" rel="noopener">
+        <span>네이버 뉴스</span>
+      </a>
+      <a class="btn btn-key" id="m-dart" href="#" target="_blank" rel="noopener">
+        <span>DART 공시</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- 5. Fullscreen Chart Zoom Viewer -->
+<div class="zoom-viewer" id="zoom-viewer" role="dialog" aria-modal="true">
+  <div class="zoom-bar">
+    <div class="zoom-controls">
+      <button class="zoom-btn active" id="z-fit" type="button">맞춤</button>
+      <button class="zoom-btn" id="z-2x" type="button">2배 확대</button>
+      <button class="zoom-btn" id="z-rot" type="button">가로 크게</button>
+    </div>
+    <button class="zoom-btn" id="z-close" type="button">닫기</button>
+  </div>
+  <div class="zoom-stage" id="zoom-stage">
+    <img id="zoom-img" alt="확대 차트">
+  </div>
+</div>
+
+<script>
+"use strict";
+const SIGNAL_ORDER = ["super_base", "larry", "new_month", "super_conv", "super_blue", "riemann", "pro", "cm", "bowl", "turtle", "ichimoku4", "ichimoku_yang", "riemann_sig1"];
+
+function esc(s) {
+  return String(s === undefined || s === null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function hydrateInit(raw) {
+  const d = Object.assign({}, raw || {});
+  const names = d.names || {};
+  const sectors = d.sectors || {};
+  const mats = d.mats || {};
+  const labels = d.labels || {};
+  if (Array.isArray(d.signals)) {
+    d.signals = d.signals.map(s => {
+      if (s && s.d !== undefined && s.c !== undefined && s.s !== undefined) {
+        const m = mats[s.c];
+        return {
+          date: s.d,
+          code: s.c,
+          name: names[s.c] || s.c,
+          signal: s.s,
+          signal_label: labels[s.s] || s.s,
+          close: s.p || 0,
+          d1: s.r || 0,
+          note: s.n || "",
+          line: s.l,
+          sector: sectors[s.c] || "",
+          material: m ? m[1] : "",
+          mat_type: m ? (m[0] === 1 ? "confirmed" : "expected") : "",
+        };
+      }
+      return s;
+    });
+  }
+  if (Array.isArray(d.top60)) {
+    d.top60 = d.top60.map(t => Object.assign({}, t, {
+      name: t.name || names[t.code] || t.code,
+      sector: t.sector || sectors[t.code] || "",
+    }));
+  }
+  return d;
+}
+
+let INIT = hydrateInit({});
+let ALL_DATES = [];
+let TODAY_DATE = "";
+
+const state = {
+  tab: sessionStorage.getItem("dash_tab") || "signals",
+  sigFilter: "all",
+  sigQuery: "",
+  expandedDates: {},
+  top60Filter: "all",
+  top60Query: "",
+  searchQuery: "",
+  modal: null,
+  loaded: false,
+};
+
+function signalMeta() {
+  const labels = INIT.labels || {};
+  return [{ id: "all", label: "전체" }].concat(
+    SIGNAL_ORDER.map(id => ({ id: id, label: labels[id] || id }))
+  );
+}
+
+function fmtNum(n) {
+  if (n === undefined || n === null || n === "" || n === 0) return n === 0 ? "0" : "-";
+  return Number(n).toLocaleString("ko-KR");
+}
+function fmtRate(r) {
+  if (r === undefined || r === null || r === "") return "-";
+  const v = Number(r);
+  if (isNaN(v)) return String(r);
+  return (v > 0 ? "+" : "") + v.toFixed(2) + "%";
+}
+function rateClass(r) {
+  const v = Number(r);
+  if (v > 0) return "up";
+  if (v < 0) return "down";
+  return "flat";
+}
+function fmtUpdated(s) {
+  if (!s) return "-";
+  const str = String(s);
+  if (str.length >= 16 && str[10] === "T") return str.slice(0, 10) + " " + str.slice(11, 16);
+  if (str.length >= 16 && str[4] === "-") return str.slice(0, 10) + " " + str.slice(11, 16);
+  return str;
+}
+
+function isStarred(code) {
+  const v = localStorage.getItem("watch_" + code);
+  if (v === "1") return true;
+  if (v === "0") return false;
+  return (INIT.default_watchlist || []).includes(code);
+}
+function toggleStar(code) {
+  const next = !isStarred(code);
+  localStorage.setItem("watch_" + code, next ? "1" : "0");
+  if (state.modal && state.modal.code === code) updateModalStar();
+  renderPanel();
+}
+function getAllStarredCodes() {
+  const set = new Set();
+  const defs = INIT.default_watchlist || [];
+  defs.forEach(c => { if (localStorage.getItem("watch_" + c) !== "0") set.add(c); });
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith("watch_") && localStorage.getItem(k) === "1") set.add(k.slice(6));
+  }
+  return Array.from(set);
+}
+
+function quoteOf(code) {
+  const q = (INIT.quotes || {})[code];
+  if (q) return q;
+  const sigs = (INIT.signals || []).filter(s => s.code === code && (s.close || s.d1));
+  if (sigs.length) {
+    const s = sigs[0];
+    return { code: code, name: s.name, price: s.close, rate: s.d1 };
+  }
+  return null;
+}
+
+/* ------------------------------------------------ hero */
+function setTile(valId, rateId, obj) {
+  const vEl = document.getElementById(valId);
+  const rEl = document.getElementById(rateId);
+  if (!vEl || !rEl) return;
+  if (!obj || !obj.price) { vEl.textContent = "-"; rEl.textContent = "-"; rEl.style.color = ""; return; }
+  vEl.textContent = obj.price;
+  const hasRate = obj.rate !== undefined && obj.rate !== null && obj.rate !== "" && obj.rate !== "0.00";
+  rEl.textContent = hasRate ? fmtRate(obj.rate) : (obj.name || "환율");
+  rEl.style.color = Number(obj.rate) > 0 ? "#FCA5A5" : Number(obj.rate) < 0 ? "#93C5FD" : "#D1D5DB";
+}
+
+function renderHero() {
+  const m = INIT.market || {};
+  setTile("idx-kospi", "idx-kospi-rate", m.kospi);
+  setTile("idx-kosdaq", "idx-kosdaq-rate", m.kosdaq);
+  setTile("idx-fx", "idx-fx-rate", m.usdkrw);
+  const st = document.getElementById("live-status");
+  if (st) {
+    const up = fmtUpdated(INIT.updated_at || (INIT.market || {}).updated_at);
+    st.textContent = `마지막 갱신 ${up} · 평일 장중 15분 자동 갱신 (피클 크레딧 0)`;
+  }
+}
+
+/* ------------------------------------------------ panels */
+function renderPanel() {
+  const area = document.getElementById("panel-area");
+  if (!state.loaded) {
+    area.innerHTML = `<section class="card"><div class="empty">데이터 불러오는 중…</div></section>`;
+    return;
+  }
+  if (state.tab === "signals") renderSignals(area);
+  else if (state.tab === "top60") renderTop60(area);
+  else if (state.tab === "news") renderNews(area);
+  else renderWatch(area);
+}
+
+function renderSignals(area) {
+  const all = INIT.signals || [];
+  const meta = signalMeta();
+  const chipsHtml = meta.map(m =>
+    `<button class="chip ${state.sigFilter === m.id ? "active" : ""}" data-sig="${esc(m.id)}" type="button">${esc(m.label)}</button>`
+  ).join("");
+
+  area.innerHTML = `
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">13대 검색식 포착</h2>
+        <span class="card-meta" id="sig-today-meta"></span>
+      </div>
+      <form class="search-box" id="sig-search-form">
+        <button class="search-icon-btn" type="submit" aria-label="검색">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>
+        </button>
+        <input id="sig-q" type="search" enterkeyhint="search" placeholder="검출 종목명 · 코드 · 업종 · 재료 검색" value="${esc(state.sigQuery)}">
+      </form>
+      <div class="chips">${chipsHtml}</div>
+      <div class="list" id="sig-today-list"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">날짜별 포착 목록</h2>
+        <span class="card-meta" id="sig-past-meta"></span>
+      </div>
+      <div class="list" id="sig-past-list" style="gap:8px;"></div>
+    </section>`;
+
+  const renderRow = (s) => {
+    const starred = isStarred(s.code);
+    const sigTag = state.sigFilter === "all" ? `<span class="tag tag-neutral">${esc(s.signal_label)}</span>` : "";
+    const sectorText = s.sector ? `<span class="row-code">(${esc(s.sector)})</span>` : "";
+    let matHtml = "";
+    if (s.material) {
+      const isConf = s.mat_type === "confirmed";
+      const badgeCls = isConf ? "tag-mat-conf" : "tag-mat-exp";
+      const badgeTxt = isConf ? "재료있음(확정)" : "재료있음(기대)";
+      matHtml = `<div class="row-sub" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;"><span class="tag ${badgeCls}">${badgeTxt}</span> <span>${esc(s.material)}</span></div>`;
+    } else if (s.note) {
+      const isWarn = s.note.indexOf("주의") >= 0 || s.note.indexOf("보류") >= 0;
+      matHtml = `<div class="row-sub" style="margin-top:4px;">${isWarn ? `<span class="tag tag-warn">확인필요</span> ` : ""}${esc(s.note)}</div>`;
+    }
+    const price = s.close;
+    const rate = s.d1;
+    return `
+      <div class="row" role="button" tabindex="0" data-open="${esc(s.code)}" data-name="${esc(s.name)}" data-sig="${esc(s.signal)}">
+        <div class="row-left">
+          <div class="row-title">
+            ${sigTag}
+            <span class="row-name">${esc(s.name)}</span>
+            <span class="row-code">${esc(s.code)}</span>
+            ${sectorText}
+          </div>
+          ${matHtml}
+        </div>
+        <div class="row-right">
+          ${price ? `<div class="price-col"><div class="price-val">${fmtNum(price)}</div><div class="price-rate ${rateClass(rate)}">${fmtRate(rate)}</div></div>` : ""}
+          <button class="star-btn ${starred ? "starred" : ""}" data-star="${esc(s.code)}" type="button" aria-label="관심종목">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-star"></use></svg>
+          </button>
+        </div>
+      </div>`;
+  };
+
+  const matchQuery = (s, q) => {
+    if (!q) return true;
+    const ql = q.toLowerCase();
+    return (s.name && s.name.toLowerCase().includes(ql))
+      || (s.code && s.code.toLowerCase().includes(ql))
+      || (s.sector && s.sector.toLowerCase().includes(ql))
+      || (s.material && s.material.toLowerCase().includes(ql))
+      || (s.note && s.note.toLowerCase().includes(ql));
+  };
+
+  const updateLists = () => {
+    const q = state.sigQuery.trim();
+    const todayList = all.filter(s => s.date === TODAY_DATE);
+    const filtered = todayList.filter(s =>
+      (state.sigFilter === "all" || s.signal === state.sigFilter) && matchQuery(s, q)
+    );
+    document.getElementById("sig-today-meta").textContent = `${TODAY_DATE} 당일 · ${filtered.length}건`;
+    document.getElementById("sig-today-list").innerHTML = filtered.length
+      ? filtered.map(renderRow).join("")
+      : `<div class="empty">${q ? `"${esc(q)}"에 해당하는 당일 포착 종목이 없어요.` : `오늘(${esc(TODAY_DATE)}) 이 검색식에서 포착된 종목이 없어요.`}</div>`;
+
+    const pastDates = ALL_DATES.filter(d => d !== TODAY_DATE);
+    document.getElementById("sig-past-meta").textContent = `${pastDates.length}일 기록`;
+    const pastEl = document.getElementById("sig-past-list");
+    pastEl.innerHTML = pastDates.length ? pastDates.map(d => {
+      const dayItems = all.filter(s => s.date === d);
+      const sigFiltered = dayItems.filter(s =>
+        (state.sigFilter === "all" || s.signal === state.sigFilter) && matchQuery(s, q)
+      );
+      const open = q ? sigFiltered.length > 0 : !!state.expandedDates[d];
+      const chev = open ? "chevron-up" : "chevron-down";
+      return `
+        <div>
+          <button class="past-day-btn" type="button" data-toggle-date="${esc(d)}">
+            <span>${esc(d)}</span>
+            <span class="past-day-meta">
+              <span>${sigFiltered.length}건</span>
+              <svg class="glyph" aria-hidden="true"><use href="#glyph-${chev}"></use></svg>
+            </span>
+          </button>
+          ${open ? `<div class="past-day-body">${sigFiltered.length ? sigFiltered.map(renderRow).join("") : `<div class="empty">해당 조건 포착 없음</div>`}</div>` : ""}
+        </div>`;
+    }).join("") : `<div class="empty">아직 지난 날짜 기록이 없어요.</div>`;
+
+    pastEl.querySelectorAll("[data-toggle-date]").forEach(b => {
+      b.onclick = () => {
+        const d = b.dataset.toggleDate;
+        state.expandedDates[d] = !state.expandedDates[d];
+        updateLists();
+      };
+    });
+    bindRowEvents(area);
+  };
+
+  updateLists();
+
+  area.querySelectorAll(".chips [data-sig]").forEach(b => {
+    b.onclick = () => {
+      state.sigFilter = b.dataset.sig;
+      area.querySelectorAll(".chips [data-sig]").forEach(x => x.classList.toggle("active", x.dataset.sig === state.sigFilter));
+      updateLists();
+    };
+  });
+  const sigInp = document.getElementById("sig-q");
+  const sigForm = document.getElementById("sig-search-form");
+  const applySigSearch = (blurAfter = false) => {
+    state.sigQuery = sigInp.value;
+    updateLists();
+    if (blurAfter) sigInp.blur();
+  };
+  sigInp.oninput = () => applySigSearch(false);
+  sigInp.oncompositionend = () => applySigSearch(false);
+  sigInp.onsearch = () => applySigSearch(false);
+  sigForm.onsubmit = (e) => { e.preventDefault(); applySigSearch(true); };
+}
+
+function renderTop60(area) {
+  const all = INIT.top60 || [];
+  const filtered = all.filter(item => {
+    if (state.top60Filter !== "all" && item.grade !== state.top60Filter) return false;
+    if (state.top60Query && !item.name.includes(state.top60Query) && !item.code.includes(state.top60Query)) return false;
+    return true;
+  });
+
+  const filters = [
+    { id: "all", label: `전체 ${all.length}` },
+    { id: "🟢", label: `🟢 매수타이밍 ${all.filter(x => x.grade === "🟢").length}` },
+    { id: "🟡", label: `🟡 조건대기 ${all.filter(x => x.grade === "🟡").length}` },
+    { id: "⚪", label: `⚪ 보류 ${all.filter(x => x.grade === "⚪").length}` },
+  ];
+
+  const rowsHtml = filtered.length ? filtered.map(x => {
+    const tagCls = x.grade === "🟢" ? "tag-ok" : x.grade === "🟡" ? "tag-warn" : "tag-neutral";
+    return `
+      <div class="row" role="button" tabindex="0" data-open="${esc(x.code)}" data-name="${esc(x.name)}" data-sig="cm">
+        <div class="row-left">
+          <div class="row-title">
+            <span class="tag ${tagCls}">${x.rank}위 · ${x.score}점</span>
+            <span class="row-name">${esc(x.grade)} ${esc(x.name)}</span>
+          </div>
+          <div class="row-sub">수급 ${x.supply} · 차트 ${x.chart} · 재료 ${x.mat} · 주간 <span class="${rateClass(x.wk)}">${fmtRate(x.wk)}</span>${x.risk_why ? " · " + esc(x.risk_why) : ""}</div>
+        </div>
+        <div class="row-right">
+          <div class="price-col">
+            <div class="price-val">${fmtNum(x.close)}</div>
+            <div class="price-rate ${rateClass(x.d1)}">${fmtRate(x.d1)}</div>
+          </div>
+          <button class="star-btn ${isStarred(x.code) ? "starred" : ""}" data-star="${esc(x.code)}" type="button">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-star"></use></svg>
+          </button>
+        </div>
+      </div>`;
+  }).join("") : `<div class="empty">조건에 맞는 종목이 없어요.</div>`;
+
+  area.innerHTML = `
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">차주 유망 60종목</h2>
+        <span class="card-meta">12-19 토요일 순위표</span>
+      </div>
+      <form class="search-box" id="top60-search-form">
+        <button class="search-icon-btn" type="submit" aria-label="검색">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>
+        </button>
+        <input id="top60-q" type="search" enterkeyhint="search" placeholder="종목명 또는 코드 필터" value="${esc(state.top60Query)}">
+      </form>
+      <div class="chips">${filters.map(f => `<button class="chip ${state.top60Filter === f.id ? "active" : ""}" data-gf="${esc(f.id)}" type="button">${f.label}</button>`).join("")}</div>
+      <div class="list">${rowsHtml}</div>
+    </section>`;
+
+  area.querySelectorAll("[data-gf]").forEach(b => {
+    b.onclick = () => { state.top60Filter = b.dataset.gf; renderPanel(); };
+  });
+  const inp = document.getElementById("top60-q");
+  const top60Form = document.getElementById("top60-search-form");
+  const applyTop60Search = (keepFocus = true) => {
+    state.top60Query = inp.value.trim();
+    renderPanel();
+    const nextInp = document.getElementById("top60-q");
+    if (nextInp && keepFocus) {
+      nextInp.focus();
+      nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length);
+    }
+  };
+  inp.oninput = () => applyTop60Search(true);
+  inp.oncompositionend = () => applyTop60Search(true);
+  inp.onsearch = () => applyTop60Search(true);
+  top60Form.onsubmit = (e) => { e.preventDefault(); applyTop60Search(false); };
+  bindRowEvents(area);
+}
+
+function renderNews(area) {
+  const news = INIT.news || [];
+  const itemsHtml = news.map(n => {
+    const cls = n.tag.includes("호재") ? "tag-up" : n.tag.includes("악재") ? "tag-down" : "tag-warn";
+    return `
+      <button class="news-item" type="button" data-open="${esc(n.code)}" data-name="${esc(n.name)}" data-sig="cm">
+        <div class="news-top">
+          <div class="news-who">
+            <span class="tag ${cls}">${esc(n.tag)}</span>
+            <span>${esc(n.name)} (${esc(n.code)})</span>
+          </div>
+          <span class="news-date">${esc(n.date)}</span>
+        </div>
+        <div class="news-title">${esc(n.title)}</div>
+        <div class="news-note">${esc(n.note)}</div>
+      </button>`;
+  }).join("");
+
+  area.innerHTML = `
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">최근 호재 · 악재 감시</h2>
+        <span class="card-meta">12-18~12-20 기록 스냅숏</span>
+      </div>
+      <div class="list" style="gap:10px;">${itemsHtml || `<div class="empty">표시할 뉴스가 없어요.</div>`}</div>
+    </section>`;
+  bindRowEvents(area);
+}
+
+function searchNames(q) {
+  const names = INIT.names || {};
+  const ql = q.trim().toLowerCase();
+  if (!ql) return [];
+  const out = [];
+  for (const code of Object.keys(names)) {
+    const nm = String(names[code] || "");
+    if (code.toLowerCase().startsWith(ql) || nm.toLowerCase().includes(ql)) {
+      out.push({ code: code, name: nm });
+      if (out.length >= 30) break;
+    }
+  }
+  // 이름이 정확히/앞에서부터 일치하는 것 우선
+  out.sort((a, b) => {
+    const ai = a.name.toLowerCase().startsWith(ql) ? 0 : 1;
+    const bi = b.name.toLowerCase().startsWith(ql) ? 0 : 1;
+    return ai - bi;
+  });
+  return out.slice(0, 20);
+}
+
+function chartSignalOf(code) {
+  const charts = INIT.charts || {};
+  const sigs = (INIT.signals || []).filter(s => s.code === code).map(s => s.signal);
+  for (const s of sigs) if (charts[code + "|" + s]) return s;
+  for (const k of Object.keys(charts)) {
+    if (k.indexOf(code + "|") === 0) return k.split("|")[1];
+  }
+  return null;
+}
+
+function renderWatch(area) {
+  const codes = getAllStarredCodes();
+  const names = INIT.names || {};
+  const watchRows = codes.map(c => {
+    const q = quoteOf(c);
+    const name = (q && q.name) || names[c] || c;
+    return `
+      <div class="row" role="button" tabindex="0" data-open="${esc(c)}" data-name="${esc(name)}" data-sig="${esc(chartSignalOf(c) || "cm")}">
+        <div class="row-left">
+          <div class="row-title">
+            <span class="row-name">${esc(name)}</span>
+            <span class="row-code">${esc(c)}</span>
+          </div>
+          <div class="row-sub">탭해서 차트·상세 보기</div>
+        </div>
+        <div class="row-right">
+          ${q && q.price ? `<div class="price-col"><div class="price-val">${fmtNum(q.price)}</div><div class="price-rate ${rateClass(q.rate)}">${fmtRate(q.rate)}</div></div>` : `<span class="card-meta">시세 스냅숏 없음</span>`}
+          <button class="star-btn starred" data-star="${esc(c)}" type="button">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-star"></use></svg>
+          </button>
+        </div>
+      </div>`;
+  }).join("") || `<div class="empty">별표(★)를 눌러 관심종목을 담아 보세요.</div>`;
+
+  const results = searchNames(state.searchQuery || "");
+  const searchHtml = results.map(r => {
+    const q = quoteOf(r.code);
+    const sig = chartSignalOf(r.code);
+    return `
+    <div class="row" role="button" tabindex="0" data-open="${esc(r.code)}" data-name="${esc(r.name)}" data-sig="${esc(sig || "cm")}">
+      <div class="row-left">
+        <div class="row-title"><span class="row-name">${esc(r.name)}</span><span class="row-code">${esc(r.code)}</span></div>
+        <div class="row-sub">${sig ? "수식 차트 있음" : "차트는 포착 종목만 제공"}${q && q.rate !== undefined ? " · 기준가 변동 " + fmtRate(q.rate) : ""}</div>
+      </div>
+      <div class="row-right">
+        ${q && q.price ? `<div class="price-col"><div class="price-val">${fmtNum(q.price)}</div><div class="price-rate ${rateClass(q.rate)}">${fmtRate(q.rate)}</div></div>` : ""}
+        <button class="star-btn ${isStarred(r.code) ? "starred" : ""}" data-star="${esc(r.code)}" type="button">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-star"></use></svg>
+        </button>
+      </div>
+    </div>`;
+  }).join("");
+
+  area.innerHTML = `
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">종목 검색</h2>
+          <span class="card-meta">종목명 또는 6자리 코드 (${Object.keys(names).length}종목)</span>
+        </div>
+        <form class="search-row" id="live-search-form">
+          <div class="search-box">
+            <button class="search-icon-btn" type="submit" aria-label="검색">
+              <svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>
+            </button>
+            <input id="live-q" type="search" enterkeyhint="search" placeholder="예: 삼성전자, 005930" value="${esc(state.searchQuery || "")}">
+          </div>
+          <button class="btn-primary" type="submit">검색</button>
+        </form>
+        <div class="list" id="local-search-list">${searchHtml}</div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">내 관심종목</h2>
+          <span class="card-meta">${codes.length}종목</span>
+        </div>
+        <div class="list">${watchRows}</div>
+      </section>
+    </div>`;
+
+  const applySearch = () => {
+    const val = document.getElementById("live-q").value;
+    state.searchQuery = val;
+    renderPanel();
+    const inp = document.getElementById("live-q");
+    if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  };
+  document.getElementById("live-search-form").onsubmit = (e) => { e.preventDefault(); state.searchQuery = document.getElementById("live-q").value; renderPanel(); };
+  const qinput = document.getElementById("live-q");
+  qinput.oncompositionend = applySearch;
+  qinput.onsearch = applySearch;
+  bindRowEvents(area);
+}
+
+function bindRowEvents(root) {
+  root.querySelectorAll("[data-star]").forEach(btn => {
+    btn.onclick = (e) => { e.stopPropagation(); toggleStar(btn.dataset.star); };
+  });
+  root.querySelectorAll("[data-open]").forEach(row => {
+    row.onclick = () => openModal(row.dataset.open, row.dataset.name, row.dataset.sig || "cm");
+  });
+}
+
+/* ------------------------------------------------ modal / chart */
+function openModal(code, name, signal) {
+  state.modal = { code: code, name: name, signal: signal };
+  document.getElementById("m-title").textContent = `${name} (${code})`;
+  document.getElementById("m-naver").href = `https://finance.naver.com/item/main.naver?code=${encodeURIComponent(code)}`;
+  document.getElementById("m-news").href = `https://finance.naver.com/item/news.naver?code=${encodeURIComponent(code)}`;
+  document.getElementById("m-dart").href = `https://dart.fss.or.kr/dsab007/main.do?option=corp&textCrpNm=${encodeURIComponent(name)}`;
+  updateModalStar();
+  renderModalSignals();
+  document.getElementById("modal-backdrop").classList.add("open");
+
+  const q = quoteOf(code);
+  if (q && q.price) {
+    setModalPrice(q);
+  } else {
+    document.getElementById("m-price").textContent = "-";
+  }
+  loadModalChart(code, signal);
+}
+
+function setModalPrice(q) {
+  const el = document.getElementById("m-price");
+  el.innerHTML = `${fmtNum(q.price)}원 <span class="${rateClass(q.rate)}" style="font-size:16px;">${fmtRate(q.rate)}</span>`;
+  const sec = (INIT.sectors || {})[q.code] || "";
+  document.getElementById("m-sub").textContent = `${sec ? sec + " · " : ""}기준 시세(스캔 시점 스냅숏)`;
+}
+
+function updateModalStar() {
+  if (!state.modal) return;
+  const btn = document.getElementById("m-star");
+  btn.classList.toggle("starred", isStarred(state.modal.code));
+}
+
+function renderModalSignals() {
+  const box = document.getElementById("m-signals");
+  const charts = INIT.charts || {};
+  const code = state.modal.code;
+  const list = signalMeta().filter(x => x.id !== "all");
+  box.innerHTML = list.map(m => {
+    const has = !!charts[code + "|" + m.id];
+    return `<button class="chip ${state.modal.signal === m.id ? "active" : ""}" data-msig="${esc(m.id)}" type="button">${has ? '<span class="dot"></span>' : ''}${esc(m.label)}</button>`;
+  }).join("");
+  box.querySelectorAll("[data-msig]").forEach(b => {
+    b.onclick = () => {
+      state.modal.signal = b.dataset.msig;
+      renderModalSignals();
+      loadModalChart(state.modal.code, state.modal.signal);
+    };
+  });
+}
+
+function loadModalChart(code, signal) {
+  const box = document.getElementById("m-chart-box");
+  const charts = INIT.charts || {};
+  let path = charts[code + "|" + signal];
+  if (!path) {
+    // 요청한 신호 차트가 없으면 그 종목의 다른 차트라도 보여준다
+    for (const k of Object.keys(charts)) {
+      if (k.indexOf(code + "|") === 0) {
+        path = charts[k];
+        const alt = k.split("|")[1];
+        if (state.modal && state.modal.code === code) {
+          state.modal.signal = alt;
+          renderModalSignals();
+        }
+        break;
+      }
+    }
+  }
+  if (!path) {
+    box.classList.remove("clickable");
+    box.onclick = null;
+    box.innerHTML = `<div class="chart-loading">이 종목은 아직 저장된 차트가 없어요.<br>다음 자동 스캔 때 만들어집니다 — <a href="https://finance.naver.com/item/main.naver?code=${encodeURIComponent(code)}" target="_blank" rel="noopener">네이버 증권에서 보기</a></div>`;
+    return;
+  }
+  box.innerHTML = `<div class="chart-loading">차트 불러오는 중…</div>`;
+  const img = new Image();
+  img.alt = `${code} ${signal} 차트`;
+  img.onload = () => {
+    if (state.modal && state.modal.code === code) {
+      box.innerHTML = "";
+      box.appendChild(img);
+      const hint = document.createElement("span");
+      hint.className = "chart-hint";
+      hint.textContent = "눌러서 가로 전체";
+      box.appendChild(hint);
+      box.classList.add("clickable");
+      requestAnimationFrame(() => { box.scrollLeft = box.scrollWidth; });
+      box.onclick = () => openZoomViewer(img.src);
+    }
+  };
+  img.onerror = () => {
+    if (state.modal && state.modal.code === code) {
+      box.classList.remove("clickable");
+      box.onclick = null;
+      box.innerHTML = `<div class="chart-loading">차트 이미지를 불러오지 못했어요.</div>`;
+    }
+  };
+  img.src = path;
+}
+
+function setZoomMode(mode) {
+  const stage = document.getElementById("zoom-stage");
+  const img = document.getElementById("zoom-img");
+  ["z-fit", "z-2x", "z-rot"].forEach(id => document.getElementById(id).classList.remove("active"));
+  stage.classList.remove("zoomed", "rotated");
+  img.style.width = "";
+  if (mode === "fit") {
+    document.getElementById("z-fit").classList.add("active");
+  } else if (mode === "2x") {
+    document.getElementById("z-2x").classList.add("active");
+    stage.classList.add("zoomed");
+    img.style.width = "220%";
+  } else if (mode === "rot") {
+    document.getElementById("z-rot").classList.add("active");
+    stage.classList.add("rotated");
+  }
+}
+function openZoomViewer(src) {
+  const img = document.getElementById("zoom-img");
+  img.src = src;
+  setZoomMode("rot");
+  document.getElementById("zoom-viewer").classList.add("open");
+}
+document.getElementById("z-fit").onclick = () => setZoomMode("fit");
+document.getElementById("z-2x").onclick = () => setZoomMode("2x");
+document.getElementById("z-rot").onclick = () => setZoomMode("rot");
+document.getElementById("z-close").onclick = () => {
+  document.getElementById("zoom-viewer").classList.remove("open");
+};
+
+/* ------------------------------------------------ data loading */
+async function loadData(showSpin) {
+  const btn = document.getElementById("btn-refresh");
+  if (showSpin && btn) btn.classList.add("spinning");
+  try {
+    const res = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (!data || !Array.isArray(data.signals)) throw new Error("data.json 형식 오류");
+    INIT = hydrateInit(data);
+    ALL_DATES = (INIT.dates && INIT.dates.length) ? INIT.dates : [INIT.watch_date || ""];
+    TODAY_DATE = ALL_DATES[0] || INIT.watch_date || "";
+    state.loaded = true;
+    renderHero();
+    renderPanel();
+  } catch (e) {
+    const st = document.getElementById("live-status");
+    if (st) st.textContent = "데이터를 불러오지 못했어요 — 잠시 후 새로고침을 눌러 주세요 (" + e.message + ")";
+    if (!state.loaded) {
+      const area = document.getElementById("panel-area");
+      area.innerHTML = `<section class="card"><div class="empty">data.json 을 불러오지 못했어요.<br>잠시 후 <b>새로고침</b>을 눌러 주세요.</div></section>`;
+    }
+  } finally {
+    if (showSpin && btn) btn.classList.remove("spinning");
+  }
+}
+
+/* ------------------------------------------------ init events */
+document.querySelectorAll(".tab").forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+    t.classList.add("active");
+    state.tab = t.dataset.tab;
+    sessionStorage.setItem("dash_tab", state.tab);
+    renderPanel();
+  };
+  if (t.dataset.tab === state.tab) t.classList.add("active");
+  else t.classList.remove("active");
+});
+
+document.getElementById("btn-refresh").onclick = () => loadData(true);
+document.getElementById("m-star").onclick = () => { if (state.modal) toggleStar(state.modal.code); };
+document.getElementById("m-close").onclick = () => {
+  state.modal = null;
+  document.getElementById("modal-backdrop").classList.remove("open");
+};
+document.getElementById("modal-backdrop").onclick = (e) => {
+  if (e.target === e.currentTarget) {
+    state.modal = null;
+    e.currentTarget.classList.remove("open");
+  }
+};
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") loadData(false);
+});
+
+renderPanel();
+loadData(false);
+setInterval(() => {
+  if (document.visibilityState === "visible") loadData(false);
+}, 180000);
+</script>
+</body>
+</html>

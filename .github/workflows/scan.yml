@@ -1,0 +1,72 @@
+name: 13대 검색식 자동 스캔
+
+on:
+  schedule:
+    # 평일 09:05~15:50 KST = 00:05~06:50 UTC, 15분 간격.
+    # 스크립트(scripts/scan.py)가 장 시간(09:05~16:00)·휴장일·14:00~15:20 휴지 구간을 스스로 걸러냅니다.
+    - cron: '5,20,35,50 0-6 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '장 시간대(09:05~15:45)가 아니어도 장중이면 실행'
+        required: false
+        default: 'true'
+      charts:
+        description: '차트 이미지도 새로 만들기 (true / false)'
+        required: false
+        default: 'true'
+
+# docs/data.json · docs/charts · state 를 저장소에 다시 커밋하기 위한 권한
+permissions:
+  contents: write
+
+# 스캔이 겹치지 않게 순서대로
+concurrency:
+  group: stock-dashboard-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v4
+
+      - name: 파이썬 3.12 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: 한글 폰트 설치 (차트 글자 깨짐 방지)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-nanum
+
+      - name: 필요한 패키지 설치
+        run: pip install -r requirements.txt
+
+      - name: 13대 검색식 스캔 실행
+        env:
+          # GitHub 저장소 Settings → Secrets and variables → Actions 에 등록한 값만 사용합니다.
+          # (등록하지 않으면 텔레그램 발송만 건너뜁니다 — 토큰을 코드에 적지 마세요!)
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FORCE_SCAN: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.force || 'false' }}
+          MAKE_CHARTS: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.charts || 'true' }}
+        run: |
+          ARGS=""
+          if [ "$FORCE_SCAN" = "true" ]; then ARGS="$ARGS --force"; fi
+          if [ "$MAKE_CHARTS" != "true" ]; then ARGS="$ARGS --no-charts"; fi
+          python3 scripts/scan.py $ARGS
+
+      - name: 결과를 저장소에 자동 커밋·푸시
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs state
+          if git diff --cached --quiet; then
+            echo "변경 없음 — 커밋 생략"
+          else
+            git commit -m "자동 스캔 $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M KST')"
+            git push
+          fi
